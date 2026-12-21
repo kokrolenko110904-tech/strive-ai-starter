@@ -4,8 +4,6 @@ import { FREE_MESSAGE_LIMIT, FREE_WINDOW_MS, getUsage } from "../../../../lib/se
 
 export const runtime = "nodejs";
 
-const WEB_APP_URL = process.env.NEXT_PUBLIC_APP_URL?.trim() || "https://strive-ai-starter.vercel.app";
-
 type TelegramMessage = {
   chatId: number;
   chatType: string;
@@ -15,9 +13,13 @@ type TelegramMessage = {
 };
 
 type TelegramReplyMarkup = {
-  keyboard: Array<Array<{ text: string; web_app?: { url: string } }>>;
+  keyboard: Array<Array<{ text: string }>>;
   resize_keyboard: true;
   is_persistent: true;
+};
+
+type TelegramInlineKeyboardMarkup = {
+  inline_keyboard: Array<Array<{ text: string; url: string }>>;
 };
 
 function getMessage(update: unknown): TelegramMessage | null {
@@ -52,28 +54,41 @@ function hasValidWebhookSecret(request: Request, botToken: string) {
   return timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
 }
 
-function getReplyMarkup(): TelegramReplyMarkup {
-  const appUrl = new URL(WEB_APP_URL);
-  if (appUrl.protocol !== "https:") throw new Error("Telegram Mini App URL must use HTTPS.");
-
+function getProfileKeyboard(): TelegramReplyMarkup {
   return {
-    keyboard: [
-      [{ text: "Открыть STRIVE AI", web_app: { url: appUrl.toString() } }],
-      [{ text: "Мой профиль" }]
-    ],
+    keyboard: [[{ text: "Мой профиль" }]],
     resize_keyboard: true,
     is_persistent: true
   };
 }
 
-async function sendTelegramMessage(botToken: string, chatId: number, text: string) {
+function getLaunchKeyboard(): TelegramInlineKeyboardMarkup {
+  const configuredUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "");
+  const botUsername = configuredUsername && /^[A-Za-z0-9_]{5,32}$/.test(configuredUsername)
+    ? configuredUsername
+    : "STRIVES_bot";
+
+  return {
+    inline_keyboard: [[{
+      text: "Открыть STRIVE AI",
+      url: `https://t.me/${botUsername}?startapp`
+    }]]
+  };
+}
+
+async function sendTelegramMessage(
+  botToken: string,
+  chatId: number,
+  text: string,
+  replyMarkup: TelegramReplyMarkup | TelegramInlineKeyboardMarkup = getProfileKeyboard()
+) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       chat_id: chatId,
       text,
-      reply_markup: getReplyMarkup()
+      reply_markup: replyMarkup
     })
   });
   const result = await response.json() as { ok?: boolean; error_code?: number };
@@ -129,9 +144,10 @@ export async function POST(request: Request) {
     if (/^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)) {
       const name = message.firstName?.replace(/[\r\n]/g, " ").trim().slice(0, 64);
       const greeting = name
-        ? `Привет, ${name}! Ты вошёл в STRIVE AI через Telegram. Открой AI-чат кнопкой ниже. Профиль и лимит — в кнопке «Мой профиль».`
-        : "Привет! Ты вошёл в STRIVE AI через Telegram. Открой AI-чат кнопкой ниже. Профиль и лимит — в кнопке «Мой профиль».";
-      await sendTelegramMessage(botToken, message.chatId, greeting);
+        ? `Привет, ${name}! Ты вошёл в STRIVE AI через Telegram. Нажми кнопку ниже, чтобы начать чат.`
+        : "Привет! Ты вошёл в STRIVE AI через Telegram. Нажми кнопку ниже, чтобы начать чат.";
+      await sendTelegramMessage(botToken, message.chatId, greeting, getLaunchKeyboard());
+      await sendTelegramMessage(botToken, message.chatId, "Кнопка «Мой профиль» доступна внизу.");
       return NextResponse.json({ ok: true });
     }
 
