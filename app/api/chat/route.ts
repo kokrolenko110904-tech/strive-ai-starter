@@ -92,7 +92,8 @@ export async function GET(request: Request) {
     const usage = await getUsage(identity.userId);
     return NextResponse.json({ enforced: true, usage });
   } catch (error) {
-    console.error("Unable to load Telegram user quota.", error instanceof Error ? error.message : error);
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error(`Unable to load Telegram user quota: ${detail}`);
     return NextResponse.json({ error: "Не удалось проверить лимит. Попробуй позже." }, { status: 503 });
   }
 }
@@ -163,7 +164,8 @@ export async function POST(request: Request) {
       }
       reservation = { used: result.used, windowStartedAt: result.windowStartedAt };
     } catch (error) {
-      console.error("Unable to reserve Telegram user quota; request denied.", error instanceof Error ? error.message : error);
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error(`Unable to reserve Telegram user quota; request denied: ${detail}`);
       return NextResponse.json({ error: "Лимит пока не настроен. Попробуй позже." }, { status: 503 });
     }
   }
@@ -196,7 +198,8 @@ export async function POST(request: Request) {
       try {
         await releaseAnswer(identity.userId);
       } catch (releaseError) {
-        console.error("Failed to release quota after a provider failure; the reservation remains charged.", releaseError instanceof Error ? releaseError.message : releaseError);
+        const detail = releaseError instanceof Error ? releaseError.message : String(releaseError);
+        console.error(`Failed to release quota after a provider failure; the reservation remains charged: ${detail}`);
       }
     }
 
