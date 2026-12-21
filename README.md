@@ -15,17 +15,20 @@
 
 ## Telegram Mini App
 1. Размести приложение на HTTPS-хостинге (например, Vercel). Telegram не может открыть `localhost`.
-2. Укажи в `.env.local` публичное имя бота без `@`: `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=your_bot`. После этого в боковом меню появится ссылка запуска.
+2. Укажи в `.env.local` публичное имя бота без `@`: `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=your_bot`, и публичный HTTPS-адрес приложения в `NEXT_PUBLIC_APP_URL`.
 3. Пересобери и повторно разверни приложение после добавления переменной.
 4. В `@BotFather` открой настройки бота и настрой Main Mini App с HTTPS-адресом приложения. Для кнопки меню чата используй `/setmenubutton` и тот же URL.
 5. Ссылка запуска главного Mini App: `https://t.me/your_bot?startapp`.
+6. После публикации запусти `npm run telegram:webhook` из папки проекта. Скрипт использует `TELEGRAM_BOT_TOKEN` из `.env.local` и регистрирует `/api/telegram/webhook` на `NEXT_PUBLIC_APP_URL`.
+
+Бот отвечает на `/start` приветствием и показывает постоянные кнопки «Открыть STRIVE AI» и «Мой профиль». Профиль показывает серверный лимит и использованные ответы. Для этих команд webhook должен быть зарегистрирован после каждого изменения домена или токена бота.
 
 Локальную версию можно открыть в обычном браузере. Для проверки внутри Telegram нужен публичный HTTPS-адрес. Не добавляй токен бота в `NEXT_PUBLIC_*` переменные.
 
 ## Подготовка серверного лимита перед публикацией
 В production AI endpoint принимает запросы только с проверенными Telegram `initData` и использует атомарный лимит 15 запросов на пользователя за 21 день. Для этого:
 1. Создай проект Supabase и выполни SQL из `supabase/migrations/20261220_secure_chat_usage.sql` в SQL Editor.
-2. Добавь в переменные окружения Vercel `TELEGRAM_BOT_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, а также NanoGPT настройки. Service-role key и bot token должны оставаться серверными переменными без префикса `NEXT_PUBLIC_`.
+2. Добавь в переменные окружения Vercel `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`, `TELEGRAM_BOT_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, а также NanoGPT настройки. Service-role key и bot token должны оставаться серверными переменными без префикса `NEXT_PUBLIC_`.
 3. Задай `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME` для ссылки Mini App и повторно разверни приложение после добавления переменных.
 
 Если Telegram-проверка или Supabase не настроены, production API закрывает платные запросы с ошибкой настройки, а не использует NanoGPT без контроля. Локальный dev-сервер разрешает запросы только с localhost для разработки; не публикуй `next dev` в интернет.

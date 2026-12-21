@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "telegram:webhook": "node scripts/set-telegram-webhook.cjs",
     "check": "tsc --noEmit && npm run build"
   },
   "dependencies": {
