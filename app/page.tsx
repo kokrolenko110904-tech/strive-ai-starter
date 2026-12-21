@@ -557,7 +557,7 @@ export default function Home() {
 
   return <main className="app-layout">
     {sidebarOpen && <button className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-label="Закрыть меню" />}
-    <aside className={`sidebar${sidebarOpen ? " sidebar-open" : ""}`}>
+    <aside id="chat-sidebar" className={`sidebar${sidebarOpen ? " sidebar-open" : ""}`}>
       <div className="sidebar-brand">
         <img className="mark" src="/strive-mark.png" alt="" aria-hidden="true" />
         <div><strong>STRIVE AI</strong><small>Личный помощник</small></div>
@@ -633,10 +633,17 @@ export default function Home() {
 
     <section className="main-panel">
       <div className="topbar">
-        <button className="menu-toggle" onClick={() => setSidebarOpen(true)} aria-label="Открыть меню">
+        <button
+          className="menu-toggle"
+          onClick={() => setSidebarOpen(true)}
+          aria-label="Открыть историю чатов"
+          aria-expanded={sidebarOpen}
+          aria-controls="chat-sidebar"
+        >
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
           </svg>
+          <span>Чаты</span>
         </button>
         <div className="topbar-title">
           <span>Текущий диалог</span>
