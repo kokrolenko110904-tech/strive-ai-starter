@@ -132,7 +132,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Некорректное сообщение." }, { status: 400 });
     }
     const content = item.content.trim();
-    if (!content || content.length > 6000) {
+    if (!content || (item.role === "user" && content.length > 6000)) {
       return NextResponse.json({ error: "Сообщение должно содержать от 1 до 6000 символов." }, { status: 400 });
     }
     totalLength += content.length;
