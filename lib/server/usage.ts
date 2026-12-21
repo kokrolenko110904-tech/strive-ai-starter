@@ -12,6 +12,11 @@ export type Reservation = Usage & {
   allowed: boolean;
 };
 
+function formatSupabaseError(operation: string, error: { code?: string; message: string }) {
+  const code = error.code ? ` (${error.code})` : "";
+  return `Supabase ${operation} failed${code}: ${error.message}`;
+}
+
 function createAdminClient() {
   const url = process.env.SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -51,7 +56,7 @@ export async function getUsage(telegramUserId: string): Promise<Usage> {
     .eq("telegram_user_id", telegramUserId)
     .maybeSingle();
 
-  if (error) throw new Error("Unable to read usage record.");
+  if (error) throw new Error(formatSupabaseError("usage lookup", error));
   return data ? parseUsageRow(data) : { used: 0, windowStartedAt: null };
 }
 
@@ -61,9 +66,8 @@ export async function reserveAnswer(telegramUserId: string): Promise<Reservation
     p_telegram_user_id: telegramUserId
   });
 
-  if (error || !Array.isArray(data) || data.length !== 1) {
-    throw new Error("Unable to reserve usage.");
-  }
+  if (error) throw new Error(formatSupabaseError("reserve RPC", error));
+  if (!Array.isArray(data) || data.length !== 1) throw new Error("Supabase reserve RPC returned an unexpected result.");
 
   const row = data[0] as Record<string, unknown>;
   const allowed = row.allowed;
@@ -81,5 +85,6 @@ export async function releaseAnswer(telegramUserId: string): Promise<void> {
   const { data, error } = await supabase.rpc("release_strive_ai_answer", {
     p_telegram_user_id: telegramUserId
   });
-  if (error || data !== true) throw new Error("Unable to release failed usage reservation.");
+  if (error) throw new Error(formatSupabaseError("release RPC", error));
+  if (data !== true) throw new Error("Supabase release RPC returned an unexpected result.");
 }
