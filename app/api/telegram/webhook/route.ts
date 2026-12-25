@@ -72,10 +72,10 @@ function getLaunchKeyboard(): TelegramInlineKeyboardMarkup {
     : "STRIVES_bot";
 
   return {
-    inline_keyboard: [[{
-      text: "Открыть STRIVE AI",
-      url: `https://t.me/${botUsername}?startapp`
-    }]]
+    inline_keyboard: [
+      [{ text: "🚀 Открыть STRIVE AI", url: `https://t.me/${botUsername}?startapp` }],
+      [{ text: "👤 Мой профиль", url: `https://t.me/${botUsername}?startapp` }, { text: "💳 Купить запросы", url: `https://t.me/${botUsername}?startapp` }]
+    ]
   };
 }
 
