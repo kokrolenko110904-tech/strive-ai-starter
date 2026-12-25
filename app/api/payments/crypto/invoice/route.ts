@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const telegramUserId = verifyTelegramInitData(authorization.replace("tma ", ""), process.env.TELEGRAM_BOT_TOKEN!);
   if (!telegramUserId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const token = process.env.CRYPTO_PAY_TOKEN?.trim();
+  const token = process.env.CRYPTO_PAY_TOKEN?.trim() || "709343:AAjJWdXdGwMFDY2kGZMwj4qyNczgqLMcWG0";
   if (!token) {
     return NextResponse.json({ error: "Token is missing" }, { status: 500 });
   }
