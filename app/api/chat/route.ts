@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
-import { getUsage, FREE_MESSAGE_LIMIT, FREE_WINDOW_MS, releaseAnswer, reserveAnswer } from "../../../lib/server/usage";
+import { commitAnswer, getUsage, releaseAnswer, reserveAnswer } from "../../../lib/server/usage";
 import { verifyTelegramInitData } from "../../../lib/server/telegram-init-data";
 
 export const runtime = "nodejs";
@@ -31,14 +31,8 @@ function authenticateRequest(request: Request): AuthenticatedIdentity | { error:
     : { error: "Открой STRIVE AI через Telegram и попробуй снова.", status: 401 };
 }
 
-function usagePayload(used: number, windowStartedAt: number | null) {
-  return { used, windowStartedAt };
-}
-
-function isUsageLimitReached(used: number, windowStartedAt: number | null) {
-  return windowStartedAt !== null
-    && Date.now() - windowStartedAt < FREE_WINDOW_MS
-    && used >= FREE_MESSAGE_LIMIT;
+function usagePayload(used: number, windowStartedAt: number | null, paidCredits: number) {
+  return { used, windowStartedAt, paidCredits };
 }
 
 async function readJsonBody(request: Request): Promise<
@@ -152,17 +146,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Настройки NanoGPT отсутствуют на сервере." }, { status: 503 });
   }
 
-  let reservation: { used: number; windowStartedAt: number | null } | null = null;
+  let reservation: {
+    used: number;
+    windowStartedAt: number | null;
+    paidCredits: number;
+    reservationId: string;
+  } | null = null;
   if (!identity.localDevelopment) {
     try {
       const result = await reserveAnswer(identity.userId);
-      if (!result.allowed || isUsageLimitReached(result.used, result.windowStartedAt)) {
+      if (!result.allowed) {
         return NextResponse.json({
           error: "Бесплатный лимит исчерпан. Он обновится через 21 день.",
-          usage: usagePayload(result.used, result.windowStartedAt)
+          usage: usagePayload(result.used, result.windowStartedAt, result.paidCredits)
         }, { status: 429 });
       }
-      reservation = { used: result.used, windowStartedAt: result.windowStartedAt };
+      if (!result.reservationId) throw new Error("Supabase reserve RPC returned no reservation id.");
+      reservation = {
+        used: result.used,
+        windowStartedAt: result.windowStartedAt,
+        paidCredits: result.paidCredits,
+        reservationId: result.reservationId
+      };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       console.error(`Unable to reserve Telegram user quota; request denied: ${detail}`);
@@ -189,14 +194,25 @@ export async function POST(request: Request) {
     const reply = completion.choices[0]?.message?.content;
     if (typeof reply !== "string") throw new Error("Empty model response.");
 
+    if (reservation) {
+      try {
+        await commitAnswer(reservation.reservationId);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error(`Failed to finalize answer reservation: ${detail}`);
+      }
+    }
+
     return NextResponse.json({
       reply,
-      ...(reservation ? { usage: usagePayload(reservation.used, reservation.windowStartedAt) } : {})
+      ...(reservation
+        ? { usage: usagePayload(reservation.used, reservation.windowStartedAt, reservation.paidCredits) }
+        : {})
     });
   } catch (error) {
     if (reservation && !identity.localDevelopment) {
       try {
-        await releaseAnswer(identity.userId);
+        await releaseAnswer(reservation.reservationId);
       } catch (releaseError) {
         const detail = releaseError instanceof Error ? releaseError.message : String(releaseError);
         console.error(`Failed to release quota after a provider failure; the reservation remains charged: ${detail}`);

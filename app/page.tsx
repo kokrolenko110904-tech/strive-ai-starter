@@ -394,6 +394,25 @@ export default function Home() {
     }
   }, [chats, activeChatId, usageWindowStartedAt, windowUsage, hydrated]);
 
+  async function buyPackage(packageId: string) {
+    try {
+      const initData = getTelegramInitData();
+      const response = await fetch("/api/payments/crypto/invoice", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `tma ${initData}`
+        },
+        body: JSON.stringify({ packageId })
+      });
+      const data = await response.json();
+      if (data.invoiceUrl) window.location.href = data.invoiceUrl;
+      else alert(data.error || "Ошибка оплаты");
+    } catch {
+      alert("Не удалось создать заказ");
+    }
+  }
+
   function chooseChat(chatId: string) {
     setActiveChatId(chatId);
     setSidebarOpen(false);
@@ -784,17 +803,22 @@ export default function Home() {
         </>}
         {modal === "upgrade" && <>
           <h2 id="modal-title">Тарифы STRIVE AI</h2>
-          <p className="modal-subtitle">Выбери подходящий план. Оплата пока не подключена.</p>
+          <p className="modal-subtitle">Выбери пакет запросов для продолжения общения.</p>
           <div className="subscription-option current-plan">
             <div className="subscription-heading"><strong>Бесплатный</strong><span>ТЕКУЩИЙ</span></div>
-            <p>15 AI-ответов за 3 недели · до 2 чатов</p>
+            <p>15 AI-ответов каждые 3 недели</p>
           </div>
-          <div className="subscription-option">
-            <div className="subscription-heading"><strong>STRIVE Plus</strong><span>СКОРО</span></div>
-            <p>Больше ответов и сохранённых чатов</p>
-            <button className="subscription-unavailable" disabled>Подключение оплаты впереди</button>
-          </div>
-          <p className="modal-note">Цена, условия и платежи появятся после выбора платёжного сервиса. Ничего не списывается.</p>
+          {[
+            { id: "p30", name: "30 запросов", amount: 5 },
+            { id: "p100", name: "100 запросов", amount: 15 },
+            { id: "p300", name: "300 запросов", amount: 40 }
+          ].map(pkg => (
+            <button key={pkg.id} className="subscription-option" onClick={() => void buyPackage(pkg.id)}>
+              <div className="subscription-heading"><strong>{pkg.name}</strong><span>{pkg.amount} USDT</span></div>
+              <p>Оплата через Crypto Bot</p>
+            </button>
+          ))}
+          <p className="modal-note">После оплаты запросы будут мгновенно начислены на твой аккаунт.</p>
           <button className="modal-secondary" onClick={() => setModal(null)}>Закрыть</button>
         </>}
         {modal === "chat-limit" && <>
