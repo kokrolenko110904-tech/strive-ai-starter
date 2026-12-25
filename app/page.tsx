@@ -809,9 +809,10 @@ export default function Home() {
             <p>15 AI-ответов каждые 3 недели</p>
           </div>
           {[
-            { id: "p30", name: "30 запросов", amount: 5 },
-            { id: "p100", name: "100 запросов", amount: 12 },
-            { id: "p300", name: "300 запросов", amount: 25 }
+            { id: "p30", name: "⚡ 30 запросов", amount: 3 },
+            { id: "p100", name: "🚀 100 запросов (PRO)", amount: 7 },
+            { id: "p300", name: "👑 300 запросов (Премиум)", amount: 15 },
+            { id: "sub_pro", name: "💎 Подписка PRO (Безлимит)", amount: 19 }
           ].map(pkg => (
             <button key={pkg.id} className="subscription-option" onClick={() => void buyPackage(pkg.id)}>
               <div className="subscription-heading"><strong>{pkg.name}</strong><span>{pkg.amount} USDT</span></div>

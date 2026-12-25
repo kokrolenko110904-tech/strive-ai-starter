@@ -54,9 +54,12 @@ function hasValidWebhookSecret(request: Request, botToken: string) {
   return timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
 }
 
-function getProfileKeyboard(): TelegramReplyMarkup {
+function getMainMenuKeyboard(): TelegramReplyMarkup {
   return {
-    keyboard: [[{ text: "Мой профиль" }]],
+    keyboard: [
+      [{ text: "👤 Мой профиль" }, { text: "💳 Купить запросы" }],
+      [{ text: "🎁 Рефералы" }, { text: "ℹ️ О боте" }]
+    ],
     resize_keyboard: true,
     is_persistent: true
   };
@@ -80,7 +83,7 @@ async function sendTelegramMessage(
   botToken: string,
   chatId: number,
   text: string,
-  replyMarkup: TelegramReplyMarkup | TelegramInlineKeyboardMarkup = getProfileKeyboard()
+  replyMarkup: TelegramReplyMarkup | TelegramInlineKeyboardMarkup = getMainMenuKeyboard()
 ) {
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
@@ -144,14 +147,17 @@ export async function POST(request: Request) {
     if (/^\/start(?:@\w+)?(?:\s|$)/i.test(message.text)) {
       const name = message.firstName?.replace(/[\r\n]/g, " ").trim().slice(0, 64);
       const greeting = name
-        ? `Привет, ${name}! Ты вошёл в STRIVE AI через Telegram. Нажми кнопку ниже, чтобы начать чат.`
-        : "Привет! Ты вошёл в STRIVE AI через Telegram. Нажми кнопку ниже, чтобы начать чат.";
+        ? `Привет, ${name}! 👋 Добро пожаловать в **STRIVE AI** — твой персональный искусственный интеллект прямо в Telegram.\n\nИспользуй меню внизу для управления профилем, покупкой запросов и рефералами!`
+        : `Привет! 👋 Добро пожаловать в **STRIVE AI** — твой персональный искусственный интеллект прямо в Telegram.\n\nИспользуй меню внизу для управления профилем, покупкой запросов и рефералами!`;
+      
       await sendTelegramMessage(botToken, message.chatId, greeting, getLaunchKeyboard());
-      await sendTelegramMessage(botToken, message.chatId, "Кнопка «Мой профиль» доступна внизу.");
+      await sendTelegramMessage(botToken, message.chatId, "📌 Главное меню активировано снизу. Выбирай нужное действие:", getMainMenuKeyboard());
       return NextResponse.json({ ok: true });
     }
 
-    if (message.text.toLocaleLowerCase("ru-RU") === "мой профиль" || /^\/profile(?:@\w+)?$/i.test(message.text)) {
+    const text = message.text.toLowerCase().trim();
+
+    if (text === "👤 мой профиль" || text === "мой профиль" || /^\/profile(?:@\w+)?$/i.test(message.text)) {
       try {
         const usage = await getUsage(String(message.userId));
         await sendTelegramMessage(botToken, message.chatId, formatProfile(usage.used, usage.windowStartedAt));
@@ -163,12 +169,47 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    await sendTelegramMessage(
-      botToken,
-      message.chatId,
-      "Я отвечаю в Mini App. Открой STRIVE AI кнопкой ниже, а здесь можно проверить лимит через «Мой профиль»."
-    );
-    return NextResponse.json({ ok: true });
+    if (text === "💳 купить запросы" || text === "купить" || /^\/buy(?:@\w+)?$/i.test(message.text)) {
+      await sendTelegramMessage(
+        botToken,
+        message.chatId,
+        "💳 **Тарифы и пакеты STRIVE AI**:\n\n" +
+        "⚡ **30 запросов** — 3 USDT\n" +
+        "🚀 **100 запросов (PRO)** — 7 USDT\n" +
+        "👑 **300 запросов (Премиум)** — 15 USDT\n" +
+        "💎 **Подписка PRO (Безлимит на месяц)** — 19 USDT\n\n" +
+        "Чтобы выбрать и купить пакет, открой приложение кнопкой ниже:",
+        getLaunchKeyboard()
+      );
+      return NextResponse.json({ ok: true });
+    }
+
+    if (text === "🎁 рефералы" || text === "рефералы" || /^\/ref(?:@\w+)?$/i.test(message.text)) {
+      const configuredUsername = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "") || "STRIVES_bot";
+      const refLink = `https://t.me/${configuredUsername}?start=ref_${message.userId}`;
+      await sendTelegramMessage(
+        botToken,
+        message.chatId,
+        `🎁 **Реферальная программа STRIVE AI**\n\n` +
+        `Приглашай друзей и получай **+3 бесплатных запроса** за каждого приглашенного пользователя!\n\n` +
+        `🔗 Твоя реферальная ссылка:\n${refLink}\n\n` +
+        `Просто отправь её другу.`
+      );
+      return NextResponse.json({ ok: true });
+    }
+
+    if (text === "ℹ️ о боте" || text === "о боте" || /^\/help(?:@\w+)?$/i.test(message.text)) {
+      await sendTelegramMessage(
+        botToken,
+        message.chatId,
+        "🤖 **STRIVE AI** — это мощный ИИ-помощник для учёбы, работы, кодинга и творчества.\n\n" +
+        "• Отвечает на любые вопросы\n" +
+        "• Пишет код и тексты\n" +
+        "• Помогает планировать задачи\n\n" +
+        "Открой Mini App и начни диалог!"
+      );
+      return NextResponse.json({ ok: true });
+    }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     console.error(`Telegram webhook failed: ${detail}`);

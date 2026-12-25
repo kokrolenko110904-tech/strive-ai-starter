@@ -8,9 +8,10 @@ export type CryptoPackage = {
 };
 
 export const PACKAGES: CryptoPackage[] = [
-  { id: "p30", name: "30 запросов", credits: 30, amount: 5 },
-  { id: "p100", name: "100 запросов", credits: 100, amount: 12 },
-  { id: "p300", name: "300 запросов", credits: 300, amount: 25 }
+  { id: "p30", name: "⚡ 30 запросов (Старт)", credits: 30, amount: 3 },
+  { id: "p100", name: "🚀 100 запросов (PRO)", credits: 100, amount: 7 },
+  { id: "p300", name: "👑 300 запросов (Премиум)", credits: 300, amount: 15 },
+  { id: "sub_pro", name: "💎 Подписка PRO (Безлимит на месяц)", credits: 1000, amount: 19 }
 ];
 
 export async function createCryptoOrder(order: {
