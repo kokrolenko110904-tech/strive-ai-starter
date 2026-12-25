@@ -810,8 +810,8 @@ export default function Home() {
           </div>
           {[
             { id: "p30", name: "30 запросов", amount: 5 },
-            { id: "p100", name: "100 запросов", amount: 15 },
-            { id: "p300", name: "300 запросов", amount: 40 }
+            { id: "p100", name: "100 запросов", amount: 12 },
+            { id: "p300", name: "300 запросов", amount: 25 }
           ].map(pkg => (
             <button key={pkg.id} className="subscription-option" onClick={() => void buyPackage(pkg.id)}>
               <div className="subscription-heading"><strong>{pkg.name}</strong><span>{pkg.amount} USDT</span></div>

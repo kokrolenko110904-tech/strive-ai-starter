@@ -11,7 +11,11 @@ export async function POST(request: Request) {
   const telegramUserId = verifyTelegramInitData(authorization.replace("tma ", ""), process.env.TELEGRAM_BOT_TOKEN!);
   if (!telegramUserId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const response = await fetch("https://pay.crypt.bot/api/createInvoice", {
+  const baseUrl = process.env.CRYPTO_PAY_TESTNET === "true" 
+    ? "https://testnet-pay.crypt.bot/api/createInvoice"
+    : "https://pay.crypt.bot/api/createInvoice";
+
+  const response = await fetch(baseUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -23,8 +27,12 @@ export async function POST(request: Request) {
       payload: JSON.stringify({ telegramUserId, credits: pkg.credits })
     })
   });
+  
   const data = await response.json();
-  if (!data.ok) return NextResponse.json({ error: "Failed to create invoice" }, { status: 502 });
+  if (!data.ok) {
+    console.error("CryptoPay API Error:", data.error || data);
+    return NextResponse.json({ error: "Failed to create invoice" }, { status: 502 });
+  }
 
   await createCryptoOrder({
     orderId: data.result.invoice_id,
