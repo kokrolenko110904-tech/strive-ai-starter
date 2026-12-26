@@ -802,24 +802,27 @@ export default function Home() {
           <button className="modal-primary" onClick={() => setModal("upgrade")}>Узнать о подписке</button>
         </>}
         {modal === "upgrade" && <>
-          <h2 id="modal-title">Тарифы STRIVE AI</h2>
-          <p className="modal-subtitle">Выбери пакет запросов для продолжения общения.</p>
-          <div className="subscription-option current-plan">
-            <div className="subscription-heading"><strong>Бесплатный</strong><span>ТЕКУЩИЙ</span></div>
-            <p>15 AI-ответов каждые 3 недели</p>
+          <h2 id="modal-title">Тарифы и Подписки STRIVE AI</h2>
+          <p className="modal-subtitle">Выбери подходящий уровень для работы без ограничений.</p>
+          
+          <div className="subscription-option current-plan" style={{ marginBottom: "12px", border: "1px solid rgba(59, 130, 246, 0.3)", background: "rgba(59, 130, 246, 0.05)" }}>
+            <div className="subscription-heading"><strong>🌱 Бесплатный план</strong><span>ТЕКУЩИЙ</span></div>
+            <p style={{ marginTop: "4px", fontSize: "13px", lineHeight: "1.4" }}>• 15 AI-ответов за 3 недели<br/>• До 2 чатов одновременно<br/>• Стандартная скорость ответа</p>
           </div>
+
           {[
-            { id: "p30", name: "⚡ 30 запросов", amount: 3 },
-            { id: "p100", name: "🚀 100 запросов (PRO)", amount: 7 },
-            { id: "p300", name: "👑 300 запросов (Премиум)", amount: 15 },
-            { id: "sub_pro", name: "💎 Подписка PRO (Безлимит)", amount: 19 }
+            { id: "p30", name: "⚡ 30 запросов (Пакет)", amount: 3, desc: "• 30 разовых запросов\n• До 2 чатов\n• Без срока сгорания" },
+            { id: "p100", name: "🚀 100 запросов (Пакет PRO)", amount: 7, desc: "• 100 запросов для работы\n• До 3 чатов одновременно\n• Приоритетная очередь" },
+            { id: "premium_month", name: "👑 Премиум (на 30 дней)", amount: 12, desc: "• 300 запросов на месяц\n• До 5 чатов одновременно\n• Ускоренная генерация текста и кода" },
+            { id: "unlimited_month", name: "💎 Безлимит PRO (на 30 дней)", amount: 22, desc: "• ПОЛНЫЙ БЕЗЛИМИТ запросов\n• БЕЗЛИМИТ чатов (сохраняй всю историю)\n• Максимальный приоритет и умные модели" }
           ].map(pkg => (
-            <button key={pkg.id} className="subscription-option" onClick={() => void buyPackage(pkg.id)}>
-              <div className="subscription-heading"><strong>{pkg.name}</strong><span>{pkg.amount} USDT</span></div>
-              <p>Оплата через Crypto Bot</p>
+            <button key={pkg.id} className="subscription-option" style={{ textAlign: "left", marginBottom: "8px", padding: "12px" }} onClick={() => void buyPackage(pkg.id)}>
+              <div className="subscription-heading"><strong>{pkg.name}</strong><span style={{ color: "#3b82f6", fontWeight: "bold" }}>{pkg.amount} USDT</span></div>
+              <p style={{ whiteSpace: "pre-line", marginTop: "6px", fontSize: "12px", opacity: 0.85 }}>{pkg.desc}</p>
             </button>
           ))}
-          <p className="modal-note">После оплаты запросы будут мгновенно начислены на твой аккаунт.</p>
+
+          <p className="modal-note" style={{ marginTop: "12px" }}>Мгновенная оплата через официальный Crypto Bot в Telegram.</p>
           <button className="modal-secondary" onClick={() => setModal(null)}>Закрыть</button>
         </>}
         {modal === "chat-limit" && <>
